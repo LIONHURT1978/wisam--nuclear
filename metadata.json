@@ -1,0 +1,6 @@
+{
+  "name": "WISAM NUCLEAR ACADEMY",
+  "description": "Comprehensive bilingual scientific and engineering encyclopedia for Heavy Water Nuclear Reactors (CANDU & PHWR), featuring technical schematics, verified plant photography, nuclear physics, fuel cycle, safety systems, interactive virtual lab, and the Nuclear Digital Library.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
