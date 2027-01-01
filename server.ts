@@ -11,6 +11,10 @@ import {
   SEED_ITEMS,
   SEED_SOURCES,
 } from './server/seedCatalog';
+import {
+  SEED_COMPANIES,
+  SEED_PIONEERS,
+} from './server/seedIndustry';
 import type {
   LibraryCategory,
   LibraryCollectionType,
@@ -18,13 +22,39 @@ import type {
   LibraryReadingList,
   LibrarySource,
 } from './src/data/libraryTypes';
+import type {
+  IndustryCompany,
+  IndustryPioneer,
+} from './src/data/industryTypes';
 
 const PORT = Number(process.env.PORT || 3000);
 const DATA_DIR = path.resolve(process.cwd(), 'data');
 const BACKUP_DIR = path.resolve(DATA_DIR, 'backups');
 const UPLOAD_DIR = path.resolve(process.cwd(), 'storage', 'uploads');
+const LOCAL_PHOTOS_DIR = path.resolve(process.cwd(), 'src', 'assets', 'photos');
 const DB_FILE = path.resolve(DATA_DIR, 'library_catalog.json');
+const INDUSTRY_DB_FILE = path.resolve(DATA_DIR, 'industry_catalog.json');
+const ABOUT_META_FILE = path.resolve(DATA_DIR, 'about_meta.json');
 const MAX_FILE_SIZE_BYTES = 20 * 1024 * 1024; // 20 MB
+
+const LEGACY_COVER_MIGRATION: Record<string, string> = {
+  'Bruce-Nuclear-Szmurlo.jpg': '/src/assets/photos/bruce-aerial.jpg',
+  'Darlington_Nuclear_GS.jpg': '/src/assets/photos/darlington-station.jpg',
+  'Bruce_Nuclear_Generating_Station.jpg': '/src/assets/photos/bruce-exterior.jpg',
+  'Kakrapar_Atomic_Power_Plant.jpg': '/src/assets/photos/kakrapar-station.jpg',
+  'CANDU_fuel_bundles.jpg': '/src/assets/photos/candu-fuel-bundles.jpg',
+  'Central_Nuclear_Atucha_I_-_II.JPG': '/src/assets/photos/atucha-complex.jpg',
+  'Cernavoda_power_station.jpg': '/src/assets/photos/cernavoda-station.jpg',
+  'Wolsong_%2804790183%29.jpg': '/src/assets/photos/wolsong-station.jpg',
+  'Wolsong_(04790183).jpg': '/src/assets/photos/wolsong-station.jpg',
+  'Bruce_A_Turbine_Hall_December_2002.JPG': '/src/assets/photos/bruce-turbine-hall.jpg',
+  'CANDU_Reactor_Schematic.svg': '/src/assets/photos/candu-schematic.svg',
+  'Atucha_vessels.svg': '/src/assets/photos/atucha-vessels.svg',
+  'Gen_II_nuclear_reactor_vessels_sizes.png': '/src/assets/photos/gen2-vessel-sizes.png',
+  'Pickering_Nuclear_Plant.jpg': '/src/assets/photos/pickering-station.jpg',
+  'Central_Nuclear_Embalse_aerea.JPG': '/src/assets/photos/embalse-aerial.jpg',
+  'Rawatbhata_Nuclear_Powerplant.jpg': '/src/assets/photos/rajasthan-station.jpg',
+};
 
 const ALLOWED_EXTENSIONS = new Set([
   '.pdf',
@@ -95,9 +125,21 @@ function loadStore(): CatalogStore {
       const raw = fs.readFileSync(DB_FILE, 'utf-8');
       const parsed = JSON.parse(raw) as CatalogStore;
       if (parsed && Array.isArray(parsed.items)) {
-        return {
+        let migrated = false;
+        const items = parsed.items.map((item) => {
+          if (item.coverUrl && item.coverUrl.includes('upload.wikimedia.org')) {
+            for (const [needle, localPath] of Object.entries(LEGACY_COVER_MIGRATION)) {
+              if (item.coverUrl.includes(needle)) {
+                migrated = true;
+                return { ...item, coverUrl: localPath };
+              }
+            }
+          }
+          return item;
+        });
+        const result: CatalogStore = {
           version: parsed.version || 1,
-          items: parsed.items,
+          items,
           categories: Array.isArray(parsed.categories)
             ? parsed.categories
             : SEED_CATEGORIES,
@@ -107,6 +149,8 @@ function loadStore(): CatalogStore {
             : [],
           adminCredential: parsed.adminCredential || null,
         };
+        if (migrated) saveStore(result);
+        return result;
       }
     } catch {
       // Fallback to seed if file corrupted
@@ -165,6 +209,53 @@ function isSafeExternalUrl(raw: string): boolean {
   } catch {
     return false;
   }
+}
+
+function isSafeImageRef(raw: string): boolean {
+  if (!raw || typeof raw !== 'string') return false;
+  const trimmed = raw.trim();
+  if (
+    trimmed.startsWith('/src/assets/photos/') ||
+    trimmed.startsWith('/api/library/files/')
+  ) {
+    return !trimmed.includes('..');
+  }
+  return isSafeExternalUrl(trimmed);
+}
+
+interface IndustryStore {
+  version: number;
+  companies: IndustryCompany[];
+  pioneers: IndustryPioneer[];
+  lastUpdated: string;
+}
+
+function loadIndustryStore(): IndustryStore {
+  if (fs.existsSync(INDUSTRY_DB_FILE)) {
+    try {
+      const parsed = JSON.parse(fs.readFileSync(INDUSTRY_DB_FILE, 'utf-8')) as IndustryStore;
+      if (parsed && Array.isArray(parsed.companies) && Array.isArray(parsed.pioneers)) {
+        return parsed;
+      }
+    } catch {
+      // Fall through to seed
+    }
+  }
+  const initial: IndustryStore = {
+    version: 1,
+    companies: SEED_COMPANIES,
+    pioneers: SEED_PIONEERS,
+    lastUpdated: new Date().toISOString(),
+  };
+  saveIndustryStore(initial);
+  return initial;
+}
+
+function saveIndustryStore(store: IndustryStore): void {
+  store.lastUpdated = new Date().toISOString();
+  const tempPath = `${INDUSTRY_DB_FILE}.${crypto.randomBytes(4).toString('hex')}.tmp`;
+  fs.writeFileSync(tempPath, JSON.stringify(store, null, 2), 'utf-8');
+  fs.renameSync(tempPath, INDUSTRY_DB_FILE);
 }
 
 function isPrivateOrLocalHostname(hostname: string): boolean {
@@ -341,6 +432,299 @@ app.use((req, res, next) => {
   res.setHeader('X-Content-Type-Options', 'nosniff');
   res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
   next();
+});
+
+// Always serve verified local photo archive directly in dev & production
+if (fs.existsSync(LOCAL_PHOTOS_DIR)) {
+  app.use(
+    '/src/assets/photos',
+    express.static(LOCAL_PHOTOS_DIR, { maxAge: '7d', fallthrough: true }),
+  );
+}
+
+// ---- LOCAL IMAGE STORAGE HEALTH CHECK ----
+app.get('/api/images/health', (_req, res) => {
+  try {
+    if (!fs.existsSync(LOCAL_PHOTOS_DIR)) {
+      res.json({ total: 0, okCount: 0, totalBytes: 0, checkedAt: new Date().toISOString(), files: [] });
+      return;
+    }
+    const entries = fs
+      .readdirSync(LOCAL_PHOTOS_DIR)
+      .filter((f) => /\.(jpe?g|png|svg|webp)$/i.test(f))
+      .sort();
+    let totalBytes = 0;
+    const files = entries.map((filename) => {
+      const full = path.join(LOCAL_PHOTOS_DIR, filename);
+      const stat = fs.statSync(full);
+      const ext = path.extname(filename).toLowerCase();
+      const head = fs.readFileSync(full).subarray(0, 16);
+      const ok = stat.size > 0 && (ext === '.webp' || detectMagicBytes(head, ext) || ext === '.svg');
+      totalBytes += stat.size;
+      const mime =
+        ext === '.png'
+          ? 'image/png'
+          : ext === '.svg'
+            ? 'image/svg+xml'
+            : ext === '.webp'
+              ? 'image/webp'
+              : 'image/jpeg';
+      return { filename, sizeBytes: stat.size, mime, ok };
+    });
+    res.json({
+      total: files.length,
+      okCount: files.filter((f) => f.ok).length,
+      totalBytes,
+      checkedAt: new Date().toISOString(),
+      files,
+    });
+  } catch (err) {
+    res.status(500).json({ error: err instanceof Error ? err.message : 'Health check failed.' });
+  }
+});
+
+// ---- ABOUT PAGE FOUNDER PORTRAIT ----
+app.get('/api/about/photo', (_req, res) => {
+  try {
+    if (fs.existsSync(ABOUT_META_FILE)) {
+      const meta = JSON.parse(fs.readFileSync(ABOUT_META_FILE, 'utf-8')) as { storedName?: string };
+      if (meta?.storedName) {
+        const candidate = resolveSafeChild(UPLOAD_DIR, meta.storedName);
+        if (fs.existsSync(candidate)) {
+          res.json({ url: `/api/library/files/${encodeURIComponent(meta.storedName)}`, custom: true });
+          return;
+        }
+      }
+    }
+  } catch {
+    // Fallback to default bundled photo
+  }
+  const bundledPath = path.join(LOCAL_PHOTOS_DIR, 'founder-wisam.jpg');
+  if (fs.existsSync(bundledPath)) {
+    res.json({ url: '/src/assets/photos/founder-wisam.jpg', custom: false });
+    return;
+  }
+  res.json({ url: null, custom: false });
+});
+
+app.post('/api/about/photo', requireAdmin, upload.single('photo'), (req, res) => {
+  if (!req.file) {
+    res.status(400).json({ error: 'Portrait image file is required.' });
+    return;
+  }
+  const ext = path.extname(req.file.originalname).toLowerCase();
+  if (!['.jpg', '.jpeg', '.png'].includes(ext) || !detectMagicBytes(req.file.buffer, ext)) {
+    res.status(400).json({ error: 'Only valid JPG or PNG images are allowed.' });
+    return;
+  }
+  const storedName = `founder-portrait-${crypto.randomUUID().slice(0, 8)}${ext}`;
+  const target = resolveSafeChild(UPLOAD_DIR, storedName);
+  fs.writeFileSync(target, req.file.buffer);
+  fs.writeFileSync(ABOUT_META_FILE, JSON.stringify({ storedName, updatedAt: new Date().toISOString() }, null, 2), 'utf-8');
+  res.json({ url: `/api/library/files/${encodeURIComponent(storedName)}` });
+});
+
+// ---- INDUSTRY & PIONEERS ENCYCLOPEDIA API ----
+app.get('/api/industry/bootstrap', (req, res) => {
+  const store = loadIndustryStore();
+  const header = req.headers.authorization || '';
+  let isAdmin = false;
+  if (header.startsWith('Bearer ')) {
+    const payload = verifyToken(header.slice(7).trim());
+    isAdmin = Boolean(payload && payload.role === 'admin');
+  }
+  res.json({
+    companies: isAdmin ? store.companies : store.companies.filter((c) => c.published),
+    pioneers: isAdmin ? store.pioneers : store.pioneers.filter((p) => p.published),
+    lastUpdated: store.lastUpdated,
+  });
+});
+
+app.post('/api/industry/upload-image', requireAdmin, upload.single('image'), (req, res) => {
+  if (!req.file) {
+    res.status(400).json({ error: 'Image file is required.' });
+    return;
+  }
+  const ext = path.extname(req.file.originalname).toLowerCase();
+  if (!['.jpg', '.jpeg', '.png'].includes(ext) || !detectMagicBytes(req.file.buffer, ext)) {
+    res.status(400).json({ error: 'Only valid JPG or PNG images are accepted.' });
+    return;
+  }
+  const storedName = `industry-${crypto.randomUUID().slice(0, 10)}${ext}`;
+  fs.writeFileSync(resolveSafeChild(UPLOAD_DIR, storedName), req.file.buffer);
+  res.status(201).json({ url: `/api/library/files/${encodeURIComponent(storedName)}` });
+});
+
+app.post('/api/industry/companies', requireAdmin, (req, res) => {
+  const body = req.body || {};
+  const name = String(body.name || '').trim();
+  const website = String(body.website || '').trim();
+  if (!name || !isSafeExternalUrl(website)) {
+    res.status(400).json({ error: 'Valid company name and http/https website are required.' });
+    return;
+  }
+  if (body.imageUrl && !isSafeImageRef(String(body.imageUrl))) {
+    res.status(400).json({ error: 'Invalid image URL.' });
+    return;
+  }
+  const store = loadIndustryStore();
+  const id = `comp-${crypto.randomUUID().slice(0, 8)}`;
+  const entry: IndustryCompany = {
+    id,
+    name,
+    acronym: String(body.acronym || name).trim(),
+    country: body.country || { ar: 'غير محدد', en: 'Unspecified' },
+    countryCode: String(body.countryCode || 'CA').slice(0, 3).toUpperCase(),
+    category: body.category || 'operator-utility',
+    categoryLabel: body.categoryLabel || { ar: 'مؤسسة نووية', en: 'Nuclear Organization' },
+    roleTitle: body.roleTitle || { ar: name, en: name },
+    currentStatusClarification: body.currentStatusClarification || { ar: '', en: '' },
+    summary: body.summary || { ar: '', en: '' },
+    detailedRole: body.detailedRole || body.summary || { ar: '', en: '' },
+    reactorTechnologies: Array.isArray(body.reactorTechnologies) ? body.reactorTechnologies.map(String) : [],
+    foundedYear: String(body.foundedYear || 'غير منشور'),
+    website,
+    nuclearPageUrl: body.nuclearPageUrl && isSafeExternalUrl(String(body.nuclearPageUrl)) ? String(body.nuclearPageUrl) : undefined,
+    contactEmail: String(body.contactEmail || 'غير منشور'),
+    phone: String(body.phone || 'غير منشور'),
+    headquarters: body.headquarters || { ar: 'غير منشور', en: 'Not published' },
+    secondaryOffice: body.secondaryOffice || undefined,
+    keyMilestones: body.keyMilestones || { ar: [], en: [] },
+    imageUrl: body.imageUrl ? String(body.imageUrl) : undefined,
+    imageCaption: body.imageCaption || undefined,
+    sources: Array.isArray(body.sources)
+      ? body.sources.filter((s: { url?: string }) => s?.url && isSafeExternalUrl(s.url))
+      : [],
+    lastReviewed: String(body.lastReviewed || new Date().toISOString().slice(0, 10)),
+    published: body.published !== false,
+  };
+  store.companies.push(entry);
+  saveIndustryStore(store);
+  res.status(201).json({ company: entry });
+});
+
+app.put('/api/industry/companies/:id', requireAdmin, (req, res) => {
+  const store = loadIndustryStore();
+  const idx = store.companies.findIndex((c) => c.id === req.params.id);
+  if (idx === -1) {
+    res.status(404).json({ error: 'Company not found.' });
+    return;
+  }
+  const patch = req.body || {};
+  if (patch.website && !isSafeExternalUrl(String(patch.website))) {
+    res.status(400).json({ error: 'Invalid website URL.' });
+    return;
+  }
+  if (patch.imageUrl && !isSafeImageRef(String(patch.imageUrl))) {
+    res.status(400).json({ error: 'Invalid image URL.' });
+    return;
+  }
+  const updated: IndustryCompany = {
+    ...store.companies[idx],
+    ...patch,
+    id: store.companies[idx].id,
+    sources: Array.isArray(patch.sources)
+      ? patch.sources.filter((s: { url?: string }) => s?.url && isSafeExternalUrl(s.url))
+      : store.companies[idx].sources,
+    lastReviewed: String(patch.lastReviewed || new Date().toISOString().slice(0, 10)),
+  };
+  store.companies[idx] = updated;
+  saveIndustryStore(store);
+  res.json({ company: updated });
+});
+
+app.delete('/api/industry/companies/:id', requireAdmin, (req, res) => {
+  const store = loadIndustryStore();
+  const idx = store.companies.findIndex((c) => c.id === req.params.id);
+  if (idx === -1) {
+    res.status(404).json({ error: 'Company not found.' });
+    return;
+  }
+  store.companies.splice(idx, 1);
+  saveIndustryStore(store);
+  res.json({ deletedId: req.params.id });
+});
+
+app.post('/api/industry/pioneers', requireAdmin, (req, res) => {
+  const body = req.body || {};
+  const name = String(body.name || '').trim();
+  if (!name) {
+    res.status(400).json({ error: 'Scientist/engineer name is required.' });
+    return;
+  }
+  if (body.photoUrl && !isSafeImageRef(String(body.photoUrl))) {
+    res.status(400).json({ error: 'Invalid portrait URL.' });
+    return;
+  }
+  const store = loadIndustryStore();
+  const entry: IndustryPioneer = {
+    id: `pion-${crypto.randomUUID().slice(0, 8)}`,
+    name,
+    arabicName: String(body.arabicName || name).trim(),
+    lifespan: String(body.lifespan || 'غير منشور'),
+    country: body.country || { ar: 'غير محدد', en: 'Unspecified' },
+    countryCode: String(body.countryCode || 'IN').slice(0, 3).toUpperCase(),
+    institution: body.institution || { ar: 'غير منشور', en: 'Not published' },
+    discipline: body.discipline || 'reactor-engineering',
+    disciplineLabel: body.disciplineLabel || { ar: 'هندسة المفاعلات', en: 'Reactor Engineering' },
+    contributionType: body.contributionType || { ar: '', en: '' },
+    reactorFocus: Array.isArray(body.reactorFocus) ? body.reactorFocus.map(String) : [],
+    roleSummary: body.roleSummary || { ar: '', en: '' },
+    biography: body.biography || body.roleSummary || { ar: '', en: '' },
+    keyContributions: body.keyContributions || { ar: [], en: [] },
+    notablePublications: Array.isArray(body.notablePublications) ? body.notablePublications.map(String) : [],
+    photoUrl: body.photoUrl ? String(body.photoUrl) : undefined,
+    photoCaption: body.photoCaption || undefined,
+    photoCredit: body.photoCredit ? String(body.photoCredit) : undefined,
+    photoLicense: body.photoLicense ? String(body.photoLicense) : undefined,
+    photoSourceUrl: body.photoSourceUrl && isSafeExternalUrl(String(body.photoSourceUrl)) ? String(body.photoSourceUrl) : undefined,
+    sources: Array.isArray(body.sources)
+      ? body.sources.filter((s: { url?: string }) => s?.url && isSafeExternalUrl(s.url))
+      : [],
+    lastReviewed: String(body.lastReviewed || new Date().toISOString().slice(0, 10)),
+    published: body.published !== false,
+  };
+  store.pioneers.push(entry);
+  saveIndustryStore(store);
+  res.status(201).json({ pioneer: entry });
+});
+
+app.put('/api/industry/pioneers/:id', requireAdmin, (req, res) => {
+  const store = loadIndustryStore();
+  const idx = store.pioneers.findIndex((p) => p.id === req.params.id);
+  if (idx === -1) {
+    res.status(404).json({ error: 'Pioneer not found.' });
+    return;
+  }
+  const patch = req.body || {};
+  if (patch.photoUrl && !isSafeImageRef(String(patch.photoUrl))) {
+    res.status(400).json({ error: 'Invalid portrait URL.' });
+    return;
+  }
+  const updated: IndustryPioneer = {
+    ...store.pioneers[idx],
+    ...patch,
+    id: store.pioneers[idx].id,
+    sources: Array.isArray(patch.sources)
+      ? patch.sources.filter((s: { url?: string }) => s?.url && isSafeExternalUrl(s.url))
+      : store.pioneers[idx].sources,
+    lastReviewed: String(patch.lastReviewed || new Date().toISOString().slice(0, 10)),
+  };
+  store.pioneers[idx] = updated;
+  saveIndustryStore(store);
+  res.json({ pioneer: updated });
+});
+
+app.delete('/api/industry/pioneers/:id', requireAdmin, (req, res) => {
+  const store = loadIndustryStore();
+  const idx = store.pioneers.findIndex((p) => p.id === req.params.id);
+  if (idx === -1) {
+    res.status(404).json({ error: 'Pioneer not found.' });
+    return;
+  }
+  store.pioneers.splice(idx, 1);
+  saveIndustryStore(store);
+  res.json({ deletedId: req.params.id });
 });
 
 // ---- PUBLIC LIBRARY READ ROUTES ----

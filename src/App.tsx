@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   Search,
   Sun,
@@ -23,7 +23,7 @@ import {
   SectionId,
   Theme,
 } from './types';
-import { PHOTO_LIBRARY, PHOTO_MAP } from './data/media';
+import { PHOTO_MAP } from './data/media';
 import { REACTOR_TYPES } from './data/reactorTypes';
 import { COUNTRIES_DATA } from './data/countries';
 import { REACTOR_COMPONENTS } from './data/components';
@@ -41,6 +41,9 @@ import { VirtualReactorLab } from './components/VirtualReactorLab';
 import { PhysicsSection } from './components/PhysicsSection';
 import { LearningHub } from './components/LearningHub';
 import { NuclearDigitalLibrary } from './components/NuclearDigitalLibrary';
+import { PhotoDatabaseView } from './components/PhotoDatabaseView';
+import { AboutPage } from './components/AboutPage';
+import { IndustryPioneersPage } from './components/IndustryPioneersPage';
 import { SearchModal } from './components/SearchModal';
 
 const BOOKMARKS_KEY = 'wna_bookmarks_v1';
@@ -134,13 +137,26 @@ export default function App() {
   const [selectedCountryId, setSelectedCountryId] = useState<string>(COUNTRIES_DATA[0].id);
   const [selectedComponentId, setSelectedComponentId] = useState<string>(REACTOR_COMPONENTS[0].id);
   const [selectedFuelStageId, setSelectedFuelStageId] = useState<string>(FUEL_CYCLE_STAGES[0].id);
-  const [galleryCountry, setGalleryCountry] = useState<string>('all');
 
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
   const [lightboxPhoto, setLightboxPhoto] = useState<PhotoRecord | null>(null);
+  const [lightboxSrc, setLightboxSrc] = useState<string>('');
   const [zoomedDiagram, setZoomedDiagram] = useState<(typeof DIAGRAM_CATALOG)[number] | null>(null);
   const [diagramZoom, setDiagramZoom] = useState(100);
+
+  useEffect(() => {
+    setLightboxSrc(lightboxPhoto?.url || '');
+  }, [lightboxPhoto]);
+
+  useEffect(() => {
+    if (!lightboxPhoto) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setLightboxPhoto(null);
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [lightboxPhoto]);
 
   const [bookmarks, setBookmarks] = useState<BookmarkItem[]>(() => {
     try {
@@ -249,7 +265,9 @@ export default function App() {
       label: { ar: 'المكتبة والتعلم', en: 'Library & Learning' },
       items: [
         { id: 'library', ar: 'المكتبة النووية الرقمية', en: 'Nuclear Digital Library' },
+        { id: 'pioneers', ar: 'الشركات والعلماء والمهندسون', en: 'Industry & Pioneers' },
         { id: 'learn', ar: 'القاموس والاختبارات والمراجع', en: 'Learning & References' },
+        { id: 'about', ar: 'عن الموقع والمؤسس', en: 'About & Founder' },
       ],
     },
   ];
@@ -258,11 +276,6 @@ export default function App() {
   const activeCountry = COUNTRIES_DATA.find((c) => c.id === selectedCountryId) || COUNTRIES_DATA[0];
   const activeComponent = REACTOR_COMPONENTS.find((c) => c.id === selectedComponentId) || REACTOR_COMPONENTS[0];
   const activeFuelStage = FUEL_CYCLE_STAGES.find((f) => f.id === selectedFuelStageId) || FUEL_CYCLE_STAGES[0];
-
-  const filteredGallery = useMemo(() => {
-    if (galleryCountry === 'all') return PHOTO_LIBRARY;
-    return PHOTO_LIBRARY.filter((p) => p.country.en === galleryCountry);
-  }, [galleryCountry]);
 
   return (
     <div className="min-h-screen bg-slate-50 dark:bg-[#090D16] text-slate-900 dark:text-slate-100 flex flex-col">
@@ -1205,6 +1218,14 @@ export default function App() {
                   {isAr ? 'السلامة النووية والبيئة والدروس المستفادة' : 'Nuclear Safety, Environment & Lessons Learned'}
                 </h1>
               </div>
+              {PHOTO_MAP['iaea-inspection'] && (
+                <VerifiedPhoto
+                  photo={PHOTO_MAP['iaea-inspection']}
+                  language={language}
+                  aspectClass="aspect-[21/9]"
+                  onZoom={setLightboxPhoto}
+                />
+              )}
               <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
                 {SAFETY_TOPICS.map((st) => (
                   <article key={st.id} className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-950 p-6 space-y-4">
@@ -1227,45 +1248,9 @@ export default function App() {
             </div>
           )}
 
-          {/* PHOTO GALLERY */}
+          {/* PHOTO GALLERY & IMAGE DATABASE */}
           {section === 'gallery' && (
-            <div className="space-y-6">
-              <div className="flex flex-wrap items-end justify-between gap-4">
-                <div>
-                  <p className="text-xs font-medium text-sky-700 dark:text-sky-400">
-                    {isAr ? 'صور فوتوغرافية حقيقية موثقة بالاسم والدولة والمصدر' : 'Verified Real Photographs with Station, Country & Source Attribution'}
-                  </p>
-                  <h1 className="mt-1 text-2xl sm:text-3xl font-bold">
-                    {isAr ? 'معرض الصور الحقيقية للمحطات والمفاعلات' : 'Real Station & Reactor Photo Gallery'}
-                  </h1>
-                </div>
-                <select
-                  value={galleryCountry}
-                  onChange={(e) => setGalleryCountry(e.target.value)}
-                  className="rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 px-3 py-2 text-xs"
-                >
-                  <option value="all">{isAr ? 'جميع الدول' : 'All Countries'}</option>
-                  {Array.from(new Set(PHOTO_LIBRARY.map((p) => p.country.en))).map((c) => (
-                    <option key={c} value={c}>{c}</option>
-                  ))}
-                </select>
-              </div>
-              <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-6">
-                {filteredGallery.map((photo) => (
-                  <div key={photo.id} className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-950 p-4 space-y-3">
-                    <VerifiedPhoto
-                      photo={photo}
-                      language={language}
-                      aspectClass="aspect-[4/3]"
-                      onZoom={setLightboxPhoto}
-                    />
-                    <p className="text-xs leading-relaxed text-slate-600 dark:text-slate-400">
-                      {photo.caption[language]}
-                    </p>
-                  </div>
-                ))}
-              </div>
-            </div>
+            <PhotoDatabaseView language={language} onZoom={setLightboxPhoto} />
           )}
 
           {/* NUCLEAR DIGITAL LIBRARY */}
@@ -1275,6 +1260,16 @@ export default function App() {
               onOpenComponent={(compId) => navigate('components', compId)}
               onOpenCountry={openCountryByName}
             />
+          )}
+
+          {/* INDUSTRY & PIONEERS */}
+          {section === 'pioneers' && (
+            <IndustryPioneersPage language={language} />
+          )}
+
+          {/* ABOUT & FOUNDER */}
+          {section === 'about' && (
+            <AboutPage language={language} onNavigate={navigate} />
           )}
 
           {/* LEARNING HUB */}
@@ -1311,12 +1306,18 @@ export default function App() {
                   : 'Educational reference dedicated to peaceful nuclear engineering. Grounded in IAEA PRIS, CNSC, WNA, CNL, and OECD/NEA public references.'}
               </p>
             </div>
-            <div className="flex items-center gap-4">
+            <div className="flex flex-wrap items-center gap-4">
+              <button type="button" onClick={() => navigate('pioneers')} className="hover:text-sky-700 dark:hover:text-sky-400 hover:underline">
+                {isAr ? 'الشركات والعلماء' : 'Industry & Pioneers'}
+              </button>
               <button type="button" onClick={() => navigate('learn', 'references')} className="hover:text-sky-700 dark:hover:text-sky-400 hover:underline">
                 {isAr ? 'المراجع' : 'References'}
               </button>
               <button type="button" onClick={() => navigate('library')} className="hover:text-sky-700 dark:hover:text-sky-400 hover:underline">
                 {isAr ? 'المكتبة الرقمية' : 'Digital Library'}
+              </button>
+              <button type="button" onClick={() => navigate('about')} className="hover:text-sky-700 dark:hover:text-sky-400 hover:underline">
+                {isAr ? 'عن الموقع' : 'About'}
               </button>
             </div>
           </footer>
@@ -1349,14 +1350,22 @@ export default function App() {
               </button>
             </div>
             <img
-              src={lightboxPhoto.url}
+              src={lightboxSrc || lightboxPhoto.url}
               alt={lightboxPhoto.title[language]}
               referrerPolicy="no-referrer"
-              className="w-full max-h-[68vh] object-contain rounded-lg bg-black"
+              onError={() => {
+                if (lightboxPhoto.fallbackUrl && lightboxSrc !== lightboxPhoto.fallbackUrl) {
+                  setLightboxSrc(lightboxPhoto.fallbackUrl);
+                }
+              }}
+              className="w-full max-h-[65vh] object-contain rounded-lg bg-black"
             />
-            <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-300">
+            <p className="text-xs leading-relaxed text-slate-300">
+              {lightboxPhoto.caption[language]}
+            </p>
+            <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-400 pt-1 border-t border-slate-800">
               <span>
-                {lightboxPhoto.stationName[language]} · {lightboxPhoto.country[language]} · {lightboxPhoto.credit}
+                {lightboxPhoto.stationName[language]} · {lightboxPhoto.country[language]} · {lightboxPhoto.dimensions} · {lightboxPhoto.credit}
               </span>
               <a
                 href={lightboxPhoto.sourceUrl}

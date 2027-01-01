@@ -405,7 +405,7 @@ export const REACTOR_TYPES: ReactorTypeEntry[] = [
         'Requires specialized isotope handling, tritium control, and LEU fuel qualification.',
       ],
     },
-    photoId: 'candu-fuel-bundles',
+    photoId: 'research-nru',
     lastUpdated: '2026-11-15',
   },
   {
@@ -484,7 +484,7 @@ export const REACTOR_TYPES: ReactorTypeEntry[] = [
         'Light-water coolant absorption generally mandates slightly enriched uranium fuel.',
       ],
     },
-    photoId: 'pickering-station',
+    photoId: 'fugen-atr',
     lastUpdated: '2026-11-15',
   },
 ];

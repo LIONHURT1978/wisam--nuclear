@@ -56,7 +56,7 @@ export const SEED_ITEMS: LibraryItem[] = [
     keywords: ['CANDU', 'PHWR', 'Calandria', 'Pressure Tube', 'SDS1', 'SDS2', 'Textbook'],
     sourceName: 'UNENE / nuceng.ca',
     sourceUrl: 'https://www.nuceng.ca/candu/',
-    coverUrl: 'https://upload.wikimedia.org/wikipedia/commons/3/36/Bruce-Nuclear-Szmurlo.jpg',
+    coverUrl: '/src/assets/photos/bruce-aerial.jpg',
     licenseStatus: 'open-access',
     licenseLabel: 'Open Educational Resource (Read online via UNENE)',
     pageCount: 1200,
@@ -88,7 +88,7 @@ export const SEED_ITEMS: LibraryItem[] = [
     keywords: ['IAEA', 'TRS-407', 'PHWR', 'CANDU', 'Atucha', 'Heavy Water'],
     sourceName: 'IAEA Publications',
     sourceUrl: 'https://www.iaea.org/publications/6180/heavy-water-reactors-status-and-projected-development',
-    coverUrl: 'https://upload.wikimedia.org/wikipedia/commons/8/89/Darlington_Nuclear_GS.jpg',
+    coverUrl: '/src/assets/photos/darlington-station.jpg',
     licenseStatus: 'open-access',
     licenseLabel: 'IAEA Free Electronic Publication',
     pageCount: 688,
@@ -120,7 +120,7 @@ export const SEED_ITEMS: LibraryItem[] = [
     keywords: ['Safety', 'Defense in Depth', 'Containment', 'IAEA', 'INSAG'],
     sourceName: 'IAEA',
     sourceUrl: 'https://www.iaea.org/publications/4628/defence-in-depth-in-nuclear-safety',
-    coverUrl: 'https://upload.wikimedia.org/wikipedia/commons/c/cc/Bruce_Nuclear_Generating_Station.jpg',
+    coverUrl: '/src/assets/photos/bruce-exterior.jpg',
     licenseStatus: 'open-access',
     licenseLabel: 'IAEA Free Electronic Publication',
     pageCount: 33,
@@ -152,7 +152,7 @@ export const SEED_ITEMS: LibraryItem[] = [
     keywords: ['India', 'PHWR-700', 'Kakrapar', 'Rajasthan', 'NPCIL', 'BARC'],
     sourceName: 'World Nuclear Association',
     sourceUrl: 'https://world-nuclear.org/information-library/country-profiles/countries-g-n/india',
-    coverUrl: 'https://upload.wikimedia.org/wikipedia/commons/5/51/Kakrapar_Atomic_Power_Plant.jpg',
+    coverUrl: '/src/assets/photos/kakrapar-station.jpg',
     licenseStatus: 'reference-only',
     licenseLabel: 'Reference Only — Publisher Copyright',
     searchableExcerpt:
@@ -184,7 +184,7 @@ export const SEED_ITEMS: LibraryItem[] = [
     keywords: ['Bruce', 'Canada', 'Aerial', 'CANDU', 'Ontario'],
     sourceName: 'Wikimedia Commons',
     sourceUrl: 'https://commons.wikimedia.org/wiki/File:Bruce-Nuclear-Szmurlo.jpg',
-    coverUrl: 'https://upload.wikimedia.org/wikipedia/commons/3/36/Bruce-Nuclear-Szmurlo.jpg',
+    coverUrl: '/src/assets/photos/bruce-aerial.jpg',
     licenseStatus: 'cc-by',
     licenseLabel: 'CC BY-SA 2.5',
     searchableExcerpt:
@@ -215,7 +215,7 @@ export const SEED_ITEMS: LibraryItem[] = [
     keywords: ['Fuel Bundle', 'Zircaloy-4', 'UO2', 'AECL', 'CANDU'],
     sourceName: 'Wikimedia Commons',
     sourceUrl: 'https://commons.wikimedia.org/wiki/File:CANDU_fuel_bundles.jpg',
-    coverUrl: 'https://upload.wikimedia.org/wikipedia/commons/5/57/CANDU_fuel_bundles.jpg',
+    coverUrl: '/src/assets/photos/candu-fuel-bundles.jpg',
     licenseStatus: 'cc-by',
     licenseLabel: 'CC BY-SA 3.0',
     searchableExcerpt:
@@ -246,7 +246,7 @@ export const SEED_ITEMS: LibraryItem[] = [
     keywords: ['Atucha', 'Argentina', 'Siemens-KWU', 'Pressure Vessel', 'PHWR'],
     sourceName: 'Wikimedia Commons',
     sourceUrl: 'https://commons.wikimedia.org/wiki/File:Central_Nuclear_Atucha_I_-_II.JPG',
-    coverUrl: 'https://upload.wikimedia.org/wikipedia/commons/d/de/Central_Nuclear_Atucha_I_-_II.JPG',
+    coverUrl: '/src/assets/photos/atucha-complex.jpg',
     licenseStatus: 'cc-by',
     licenseLabel: 'CC BY-SA 3.0',
     searchableExcerpt:
@@ -277,7 +277,7 @@ export const SEED_ITEMS: LibraryItem[] = [
     keywords: ['Cernavoda', 'Romania', 'CANDU-6', 'EU'],
     sourceName: 'Wikimedia Commons',
     sourceUrl: 'https://commons.wikimedia.org/wiki/File:Cernavoda_power_station.jpg',
-    coverUrl: 'https://upload.wikimedia.org/wikipedia/commons/c/cc/Cernavoda_power_station.jpg',
+    coverUrl: '/src/assets/photos/cernavoda-station.jpg',
     licenseStatus: 'cc-by',
     licenseLabel: 'CC BY-SA 3.0',
     searchableExcerpt:
@@ -308,7 +308,7 @@ export const SEED_ITEMS: LibraryItem[] = [
     keywords: ['Wolsong', 'South Korea', 'KHNP', 'CANDU-6'],
     sourceName: 'Wikimedia Commons',
     sourceUrl: 'https://commons.wikimedia.org/wiki/File:Wolsong_(04790183).jpg',
-    coverUrl: 'https://upload.wikimedia.org/wikipedia/commons/a/af/Wolsong_%2804790183%29.jpg',
+    coverUrl: '/src/assets/photos/wolsong-station.jpg',
     licenseStatus: 'cc-by',
     licenseLabel: 'CC BY-SA 4.0',
     searchableExcerpt:
@@ -339,7 +339,7 @@ export const SEED_ITEMS: LibraryItem[] = [
     keywords: ['Turbine Hall', 'Refurbishment', 'Bruce A', 'Rankine Cycle'],
     sourceName: 'Wikimedia Commons',
     sourceUrl: 'https://commons.wikimedia.org/wiki/File:Bruce_A_Turbine_Hall_December_2002.JPG',
-    coverUrl: 'https://upload.wikimedia.org/wikipedia/commons/5/58/Bruce_A_Turbine_Hall_December_2002.JPG',
+    coverUrl: '/src/assets/photos/bruce-turbine-hall.jpg',
     licenseStatus: 'cc-by',
     licenseLabel: 'CC BY-SA 3.0',
     searchableExcerpt:
@@ -371,7 +371,7 @@ export const SEED_ITEMS: LibraryItem[] = [
     keywords: ['SVG', 'CANDU Schematic', 'Calandria', 'Steam Generator', 'PHT'],
     sourceName: 'Wikimedia Commons',
     sourceUrl: 'https://commons.wikimedia.org/wiki/File:CANDU_Reactor_Schematic.svg',
-    coverUrl: 'https://upload.wikimedia.org/wikipedia/commons/5/5a/CANDU_Reactor_Schematic.svg',
+    coverUrl: '/src/assets/photos/candu-schematic.svg',
     licenseStatus: 'public-domain',
     licenseLabel: 'CC BY-SA / Educational Vector',
     searchableExcerpt:
@@ -402,7 +402,7 @@ export const SEED_ITEMS: LibraryItem[] = [
     keywords: ['Atucha', 'Pressure Vessel', 'SVG', 'Siemens-KWU'],
     sourceName: 'Wikimedia Commons',
     sourceUrl: 'https://commons.wikimedia.org/wiki/File:Atucha_vessels.svg',
-    coverUrl: 'https://upload.wikimedia.org/wikipedia/commons/6/68/Atucha_vessels.svg',
+    coverUrl: '/src/assets/photos/atucha-vessels.svg',
     licenseStatus: 'cc-by',
     licenseLabel: 'CC BY-SA 3.0',
     searchableExcerpt:
@@ -433,7 +433,7 @@ export const SEED_ITEMS: LibraryItem[] = [
     keywords: ['Darlington', 'Calandria', 'Comparison', 'PWR', 'BWR'],
     sourceName: 'Wikimedia Commons',
     sourceUrl: 'https://commons.wikimedia.org/wiki/File:Gen_II_nuclear_reactor_vessels_sizes.png',
-    coverUrl: 'https://upload.wikimedia.org/wikipedia/commons/a/a2/Gen_II_nuclear_reactor_vessels_sizes.png',
+    coverUrl: '/src/assets/photos/gen2-vessel-sizes.png',
     licenseStatus: 'cc-by',
     licenseLabel: 'CC BY-SA 3.0',
     searchableExcerpt:
@@ -465,7 +465,7 @@ export const SEED_ITEMS: LibraryItem[] = [
     keywords: ['Pressure Tube', 'Zr-2.5%Nb', 'LBB', 'Ageing Management', 'Creep'],
     sourceName: 'IAEA',
     sourceUrl: 'https://www.iaea.org/topics/ageing-management',
-    coverUrl: 'https://upload.wikimedia.org/wikipedia/commons/9/9b/Pickering_Nuclear_Plant.jpg',
+    coverUrl: '/src/assets/photos/pickering-station.jpg',
     licenseStatus: 'open-access',
     licenseLabel: 'IAEA Open Access Technical Study',
     pageCount: 164,
@@ -497,7 +497,7 @@ export const SEED_ITEMS: LibraryItem[] = [
     keywords: ['SEU', 'Argentina', 'Atucha', 'Burnup', 'Fuel Cycle'],
     sourceName: 'World Nuclear Association',
     sourceUrl: 'https://world-nuclear.org/information-library/country-profiles/countries-a-f/argentina',
-    coverUrl: 'https://upload.wikimedia.org/wikipedia/commons/3/3c/Central_Nuclear_Embalse_aerea.JPG',
+    coverUrl: '/src/assets/photos/embalse-aerial.jpg',
     licenseStatus: 'reference-only',
     licenseLabel: 'Reference Only — External Source',
     searchableExcerpt:
@@ -528,7 +528,7 @@ export const SEED_ITEMS: LibraryItem[] = [
     keywords: ['IAEA', 'PRIS', 'Statistics', '2026', 'Fleet Status'],
     sourceName: 'IAEA PRIS',
     sourceUrl: 'https://pris.iaea.org/',
-    coverUrl: 'https://upload.wikimedia.org/wikipedia/commons/6/6f/Rawatbhata_Nuclear_Powerplant.jpg',
+    coverUrl: '/src/assets/photos/rajasthan-station.jpg',
     licenseStatus: 'open-access',
     licenseLabel: 'IAEA Public Data Portal',
     searchableExcerpt:

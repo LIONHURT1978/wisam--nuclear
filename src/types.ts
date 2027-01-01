@@ -24,7 +24,9 @@ export type SectionId =
   | 'safety'
   | 'gallery'
   | 'library'
-  | 'learn';
+  | 'pioneers'
+  | 'learn'
+  | 'about';
 
 export type LearnTab =
   | 'glossary'
@@ -35,18 +37,34 @@ export type LearnTab =
   | 'references'
   | 'bookmarks';
 
+export type PhotoCategory =
+  | 'station'
+  | 'component'
+  | 'interior'
+  | 'control-room'
+  | 'historic'
+  | 'research'
+  | 'safety'
+  | 'schematic';
+
 export interface PhotoRecord {
   id: string;
   url: string;
+  fallbackUrl: string;
+  localAsset: boolean;
   title: BiText;
   stationName: BiText;
+  sectionLabel: BiText;
   country: BiText;
   countryCode: string;
-  category: 'station' | 'component' | 'interior' | 'schematic';
+  category: PhotoCategory;
   source: string;
   credit: string;
   license: string;
   year?: string;
+  addedDate: string;
+  verificationStatus: 'verified' | 'pending';
+  dimensions: string;
   caption: BiText;
   sourceUrl: string;
 }

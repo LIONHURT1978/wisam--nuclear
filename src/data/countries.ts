@@ -375,6 +375,7 @@ export const COUNTRIES_DATA: CountryEntry[] = [
       ar: 'تعد وحدتا تشينشان III من أكثر وحدات CANDU استقراراً وأداءً على مستوى العالم خلال أكثر من عقدين من التشغيل المستمر.',
       en: 'Both Qinshan Phase III units continue operating smoothly as top performers in the global IAEA PRIS heavy-water fleet.',
     },
+    photoId: 'qinshan-station',
     lastUpdated: '2026-11-15',
   },
   {
