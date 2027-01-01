@@ -97,6 +97,28 @@ export const SearchModal: React.FC<SearchModalProps> = ({
       title: isAr ? 'المكتبة النووية الرقمية (الكتب، الأبحاث، الصور، المخططات)' : 'Nuclear Digital Library (Books, Research, Photos, Schematics)',
       snippet: isAr ? 'محرك بحث متقدم وقارئ PDF ومساعد بحث علمي.' : 'Advanced repository search, PDF reader, and research assistant.',
     });
+    docs.push({
+      id: 'nav-dimona',
+      section: 'dimona',
+      category: isAr ? 'ملفات موسوعية' : 'Encyclopedia Dossier',
+      title: isAr
+        ? 'مفاعل ديمونة الإسرائيلي (IRR-2) – مركز الأبحاث النووية في النقب'
+        : 'Dimona Nuclear Reactor (IRR-2) — Negev Nuclear Research Center',
+      snippet: isAr
+        ? 'توثيق تاريخي وهندسي ومقارنة دولية وخلفية الضمانات والرقابة الدولية ومرجع المصادر المفتوحة.'
+        : 'Documented historical, engineering, comparative, safeguards, and open-source analysis.',
+    });
+    docs.push({
+      id: 'nav-pioneers',
+      section: 'pioneers',
+      category: isAr ? 'الشركات والعلماء' : 'Industry & Pioneers',
+      title: isAr
+        ? 'الشركات المصنعة والعلماء والمهندسون لمفاعلات الماء الثقيل'
+        : 'Heavy Water Reactor Industry & Pioneers',
+      snippet: isAr
+        ? 'AtkinsRéalis وAECL وNPCIL وBARC وCNNC وأبرز الرواد.'
+        : 'AtkinsRéalis, AECL, NPCIL, BARC, CNNC, and key pioneers.',
+    });
     return docs;
   }, [language, isAr]);
 

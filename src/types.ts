@@ -25,6 +25,7 @@ export type SectionId =
   | 'gallery'
   | 'library'
   | 'pioneers'
+  | 'dimona'
   | 'learn'
   | 'about';
 

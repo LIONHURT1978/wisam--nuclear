@@ -15,6 +15,7 @@ import {
   SEED_COMPANIES,
   SEED_PIONEERS,
 } from './server/seedIndustry';
+import { SEED_DIMONA } from './server/seedDimona';
 import type {
   LibraryCategory,
   LibraryCollectionType,
@@ -26,6 +27,12 @@ import type {
   IndustryCompany,
   IndustryPioneer,
 } from './src/data/industryTypes';
+import type {
+  DimonaFigure,
+  DimonaReference,
+  DimonaStoreData,
+  DimonaTimelineEvent,
+} from './src/data/dimonaTypes';
 
 const PORT = Number(process.env.PORT || 3000);
 const DATA_DIR = path.resolve(process.cwd(), 'data');
@@ -34,6 +41,7 @@ const UPLOAD_DIR = path.resolve(process.cwd(), 'storage', 'uploads');
 const LOCAL_PHOTOS_DIR = path.resolve(process.cwd(), 'src', 'assets', 'photos');
 const DB_FILE = path.resolve(DATA_DIR, 'library_catalog.json');
 const INDUSTRY_DB_FILE = path.resolve(DATA_DIR, 'industry_catalog.json');
+const DIMONA_DB_FILE = path.resolve(DATA_DIR, 'dimona_catalog.json');
 const ABOUT_META_FILE = path.resolve(DATA_DIR, 'about_meta.json');
 const MAX_FILE_SIZE_BYTES = 20 * 1024 * 1024; // 20 MB
 
@@ -256,6 +264,45 @@ function saveIndustryStore(store: IndustryStore): void {
   const tempPath = `${INDUSTRY_DB_FILE}.${crypto.randomBytes(4).toString('hex')}.tmp`;
   fs.writeFileSync(tempPath, JSON.stringify(store, null, 2), 'utf-8');
   fs.renameSync(tempPath, INDUSTRY_DB_FILE);
+}
+
+function loadDimonaStore(): DimonaStoreData {
+  if (fs.existsSync(DIMONA_DB_FILE)) {
+    try {
+      const parsed = JSON.parse(fs.readFileSync(DIMONA_DB_FILE, 'utf-8')) as DimonaStoreData;
+      if (
+        parsed &&
+        Array.isArray(parsed.timeline) &&
+        Array.isArray(parsed.figures) &&
+        Array.isArray(parsed.references)
+      ) {
+        return {
+          timeline: parsed.timeline,
+          figures: parsed.figures,
+          gallery: Array.isArray(parsed.gallery) ? parsed.gallery : SEED_DIMONA.gallery,
+          references: parsed.references,
+          glossary: Array.isArray(parsed.glossary) ? parsed.glossary : SEED_DIMONA.glossary,
+          comparison: Array.isArray(parsed.comparison) ? parsed.comparison : SEED_DIMONA.comparison,
+          lastUpdated: parsed.lastUpdated || SEED_DIMONA.lastUpdated,
+        };
+      }
+    } catch {
+      // Fall through to seed
+    }
+  }
+  const initial: DimonaStoreData = {
+    ...SEED_DIMONA,
+    lastUpdated: new Date().toISOString().slice(0, 10),
+  };
+  saveDimonaStore(initial);
+  return initial;
+}
+
+function saveDimonaStore(store: DimonaStoreData): void {
+  store.lastUpdated = new Date().toISOString().slice(0, 10);
+  const tempPath = `${DIMONA_DB_FILE}.${crypto.randomBytes(4).toString('hex')}.tmp`;
+  fs.writeFileSync(tempPath, JSON.stringify(store, null, 2), 'utf-8');
+  fs.renameSync(tempPath, DIMONA_DB_FILE);
 }
 
 function isPrivateOrLocalHostname(hostname: string): boolean {
@@ -724,6 +771,257 @@ app.delete('/api/industry/pioneers/:id', requireAdmin, (req, res) => {
   }
   store.pioneers.splice(idx, 1);
   saveIndustryStore(store);
+  res.json({ deletedId: req.params.id });
+});
+
+// ---- DIMONA (IRR-2 / NNRC) ENCYCLOPEDIA API ----
+app.get('/api/dimona/bootstrap', (req, res) => {
+  const store = loadDimonaStore();
+  const header = req.headers.authorization || '';
+  let isAdmin = false;
+  if (header.startsWith('Bearer ')) {
+    const payload = verifyToken(header.slice(7).trim());
+    isAdmin = Boolean(payload && payload.role === 'admin');
+  }
+  res.json({
+    ...store,
+    figures: isAdmin ? store.figures : store.figures.filter((f) => f.published),
+  });
+});
+
+app.post('/api/dimona/upload-image', requireAdmin, upload.single('image'), (req, res) => {
+  if (!req.file) {
+    res.status(400).json({ error: 'Image file is required.' });
+    return;
+  }
+  const ext = path.extname(req.file.originalname).toLowerCase();
+  if (!['.jpg', '.jpeg', '.png'].includes(ext) || !detectMagicBytes(req.file.buffer, ext)) {
+    res.status(400).json({ error: 'Only valid JPG or PNG images are accepted.' });
+    return;
+  }
+  const storedName = `dimona-upload-${crypto.randomUUID().slice(0, 10)}${ext}`;
+  fs.writeFileSync(resolveSafeChild(UPLOAD_DIR, storedName), req.file.buffer);
+  res.status(201).json({ url: `/api/library/files/${encodeURIComponent(storedName)}` });
+});
+
+app.post('/api/dimona/timeline', requireAdmin, (req, res) => {
+  const body = req.body || {};
+  const year = String(body.year || '').trim();
+  const titleAr = String(body.title?.ar || '').trim();
+  const titleEn = String(body.title?.en || titleAr).trim();
+  if (!year || (!titleAr && !titleEn)) {
+    res.status(400).json({ error: 'Year and event title are required.' });
+    return;
+  }
+  const epistemicLevel = ['verified-fact', 'assessment', 'unconfirmed'].includes(body.epistemicLevel)
+    ? body.epistemicLevel
+    : 'assessment';
+  const store = loadDimonaStore();
+  const event: DimonaTimelineEvent = {
+    id: `tl-${crypto.randomUUID().slice(0, 8)}`,
+    year,
+    title: { ar: titleAr || titleEn, en: titleEn || titleAr },
+    description: {
+      ar: String(body.description?.ar || '').trim(),
+      en: String(body.description?.en || body.description?.ar || '').trim(),
+    },
+    epistemicLevel,
+    sourceRef: String(body.sourceRef || '').trim(),
+  };
+  store.timeline.push(event);
+  saveDimonaStore(store);
+  res.status(201).json({ event });
+});
+
+app.put('/api/dimona/timeline/:id', requireAdmin, (req, res) => {
+  const store = loadDimonaStore();
+  const idx = store.timeline.findIndex((t) => t.id === req.params.id);
+  if (idx === -1) {
+    res.status(404).json({ error: 'Timeline event not found.' });
+    return;
+  }
+  const patch = req.body || {};
+  const existing = store.timeline[idx];
+  const updated: DimonaTimelineEvent = {
+    ...existing,
+    year: patch.year ? String(patch.year).trim() : existing.year,
+    title: patch.title
+      ? { ar: String(patch.title.ar ?? existing.title.ar), en: String(patch.title.en ?? existing.title.en) }
+      : existing.title,
+    description: patch.description
+      ? { ar: String(patch.description.ar ?? existing.description.ar), en: String(patch.description.en ?? existing.description.en) }
+      : existing.description,
+    epistemicLevel: ['verified-fact', 'assessment', 'unconfirmed'].includes(patch.epistemicLevel)
+      ? patch.epistemicLevel
+      : existing.epistemicLevel,
+    sourceRef: patch.sourceRef !== undefined ? String(patch.sourceRef).trim() : existing.sourceRef,
+  };
+  store.timeline[idx] = updated;
+  saveDimonaStore(store);
+  res.json({ event: updated });
+});
+
+app.delete('/api/dimona/timeline/:id', requireAdmin, (req, res) => {
+  const store = loadDimonaStore();
+  const idx = store.timeline.findIndex((t) => t.id === req.params.id);
+  if (idx === -1) {
+    res.status(404).json({ error: 'Timeline event not found.' });
+    return;
+  }
+  store.timeline.splice(idx, 1);
+  saveDimonaStore(store);
+  res.json({ deletedId: req.params.id });
+});
+
+app.post('/api/dimona/figures', requireAdmin, (req, res) => {
+  const body = req.body || {};
+  const name = String(body.name || '').trim();
+  const sourceUrl = String(body.sourceUrl || '').trim();
+  if (!name) {
+    res.status(400).json({ error: 'Figure name is required.' });
+    return;
+  }
+  if (sourceUrl && !isSafeExternalUrl(sourceUrl)) {
+    res.status(400).json({ error: 'Invalid source URL.' });
+    return;
+  }
+  if (body.photoUrl && !isSafeImageRef(String(body.photoUrl))) {
+    res.status(400).json({ error: 'Invalid photo URL.' });
+    return;
+  }
+  const store = loadDimonaStore();
+  const roleCategory = ['political', 'scientific', 'whistleblower'].includes(body.roleCategory)
+    ? body.roleCategory
+    : 'scientific';
+  const entry: DimonaFigure = {
+    id: `fig-${crypto.randomUUID().slice(0, 8)}`,
+    name,
+    arabicName: String(body.arabicName || name).trim(),
+    lifespan: String(body.lifespan || '').trim(),
+    roleCategory,
+    roleLabel: body.roleLabel || { ar: roleCategory, en: roleCategory },
+    nationality: body.nationality || { ar: 'غير محدد', en: 'Unspecified' },
+    summary: body.summary || { ar: '', en: '' },
+    biography: body.biography || body.summary || { ar: '', en: '' },
+    historicalContribution: body.historicalContribution || { ar: '', en: '' },
+    photoUrl: body.photoUrl ? String(body.photoUrl).trim() : undefined,
+    photoCredit: body.photoCredit ? String(body.photoCredit).trim() : undefined,
+    photoLicense: body.photoLicense ? String(body.photoLicense).trim() : undefined,
+    sourceUrl: sourceUrl || 'https://nsarchive.gwu.edu/',
+    published: body.published !== false,
+  };
+  store.figures.push(entry);
+  saveDimonaStore(store);
+  res.status(201).json({ figure: entry });
+});
+
+app.put('/api/dimona/figures/:id', requireAdmin, (req, res) => {
+  const store = loadDimonaStore();
+  const idx = store.figures.findIndex((f) => f.id === req.params.id);
+  if (idx === -1) {
+    res.status(404).json({ error: 'Figure not found.' });
+    return;
+  }
+  const patch = req.body || {};
+  if (patch.sourceUrl && !isSafeExternalUrl(String(patch.sourceUrl))) {
+    res.status(400).json({ error: 'Invalid source URL.' });
+    return;
+  }
+  if (patch.photoUrl && !isSafeImageRef(String(patch.photoUrl))) {
+    res.status(400).json({ error: 'Invalid photo URL.' });
+    return;
+  }
+  const updated: DimonaFigure = {
+    ...store.figures[idx],
+    ...patch,
+    id: store.figures[idx].id,
+  };
+  store.figures[idx] = updated;
+  saveDimonaStore(store);
+  res.json({ figure: updated });
+});
+
+app.delete('/api/dimona/figures/:id', requireAdmin, (req, res) => {
+  const store = loadDimonaStore();
+  const idx = store.figures.findIndex((f) => f.id === req.params.id);
+  if (idx === -1) {
+    res.status(404).json({ error: 'Figure not found.' });
+    return;
+  }
+  store.figures.splice(idx, 1);
+  saveDimonaStore(store);
+  res.json({ deletedId: req.params.id });
+});
+
+app.post('/api/dimona/references', requireAdmin, (req, res) => {
+  const body = req.body || {};
+  const url = String(body.url || '').trim();
+  const titleAr = String(body.title?.ar || '').trim();
+  const titleEn = String(body.title?.en || titleAr).trim();
+  if ((!titleAr && !titleEn) || !isSafeExternalUrl(url)) {
+    res.status(400).json({ error: 'Reference title and valid http/https URL are required.' });
+    return;
+  }
+  if (body.pdfUrl && !isSafeExternalUrl(String(body.pdfUrl))) {
+    res.status(400).json({ error: 'Invalid PDF URL.' });
+    return;
+  }
+  const store = loadDimonaStore();
+  const type = ['report', 'archive', 'un-iaea', 'academic', 'policy'].includes(body.type)
+    ? body.type
+    : 'report';
+  const entry: DimonaReference = {
+    id: `ref-${crypto.randomUUID().slice(0, 8)}`,
+    title: { ar: titleAr || titleEn, en: titleEn || titleAr },
+    author: String(body.author || '').trim(),
+    organization: String(body.organization || '').trim(),
+    year: String(body.year || new Date().getFullYear()).trim(),
+    type,
+    summary: body.summary || { ar: '', en: '' },
+    url,
+    pdfUrl: body.pdfUrl ? String(body.pdfUrl).trim() : undefined,
+    epistemicNote: body.epistemicNote || { ar: '', en: '' },
+  };
+  store.references.push(entry);
+  saveDimonaStore(store);
+  res.status(201).json({ reference: entry });
+});
+
+app.put('/api/dimona/references/:id', requireAdmin, (req, res) => {
+  const store = loadDimonaStore();
+  const idx = store.references.findIndex((r) => r.id === req.params.id);
+  if (idx === -1) {
+    res.status(404).json({ error: 'Reference not found.' });
+    return;
+  }
+  const patch = req.body || {};
+  if (patch.url && !isSafeExternalUrl(String(patch.url))) {
+    res.status(400).json({ error: 'Invalid URL.' });
+    return;
+  }
+  if (patch.pdfUrl && !isSafeExternalUrl(String(patch.pdfUrl))) {
+    res.status(400).json({ error: 'Invalid PDF URL.' });
+    return;
+  }
+  const updated: DimonaReference = {
+    ...store.references[idx],
+    ...patch,
+    id: store.references[idx].id,
+  };
+  store.references[idx] = updated;
+  saveDimonaStore(store);
+  res.json({ reference: updated });
+});
+
+app.delete('/api/dimona/references/:id', requireAdmin, (req, res) => {
+  const store = loadDimonaStore();
+  const idx = store.references.findIndex((r) => r.id === req.params.id);
+  if (idx === -1) {
+    res.status(404).json({ error: 'Reference not found.' });
+    return;
+  }
+  store.references.splice(idx, 1);
+  saveDimonaStore(store);
   res.json({ deletedId: req.params.id });
 });
 

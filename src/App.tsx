@@ -44,6 +44,7 @@ import { NuclearDigitalLibrary } from './components/NuclearDigitalLibrary';
 import { PhotoDatabaseView } from './components/PhotoDatabaseView';
 import { AboutPage } from './components/AboutPage';
 import { IndustryPioneersPage } from './components/IndustryPioneersPage';
+import { DimonaPage } from './components/DimonaPage';
 import { SearchModal } from './components/SearchModal';
 
 const BOOKMARKS_KEY = 'wna_bookmarks_v1';
@@ -266,6 +267,7 @@ export default function App() {
       items: [
         { id: 'library', ar: 'المكتبة النووية الرقمية', en: 'Nuclear Digital Library' },
         { id: 'pioneers', ar: 'الشركات والعلماء والمهندسون', en: 'Industry & Pioneers' },
+        { id: 'dimona', ar: 'مفاعل ديمونة (IRR-2)', en: 'Dimona Reactor (IRR-2)' },
         { id: 'learn', ar: 'القاموس والاختبارات والمراجع', en: 'Learning & References' },
         { id: 'about', ar: 'عن الموقع والمؤسس', en: 'About & Founder' },
       ],
@@ -1267,6 +1269,11 @@ export default function App() {
             <IndustryPioneersPage language={language} />
           )}
 
+          {/* DIMONA NUCLEAR REACTOR (IRR-2 / NNRC) */}
+          {section === 'dimona' && (
+            <DimonaPage language={language} onNavigate={navigate} />
+          )}
+
           {/* ABOUT & FOUNDER */}
           {section === 'about' && (
             <AboutPage language={language} onNavigate={navigate} />
@@ -1309,6 +1316,9 @@ export default function App() {
             <div className="flex flex-wrap items-center gap-4">
               <button type="button" onClick={() => navigate('pioneers')} className="hover:text-sky-700 dark:hover:text-sky-400 hover:underline">
                 {isAr ? 'الشركات والعلماء' : 'Industry & Pioneers'}
+              </button>
+              <button type="button" onClick={() => navigate('dimona')} className="hover:text-sky-700 dark:hover:text-sky-400 hover:underline">
+                {isAr ? 'مفاعل ديمونة' : 'Dimona (IRR-2)'}
               </button>
               <button type="button" onClick={() => navigate('learn', 'references')} className="hover:text-sky-700 dark:hover:text-sky-400 hover:underline">
                 {isAr ? 'المراجع' : 'References'}
